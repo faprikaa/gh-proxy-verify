@@ -1,6 +1,9 @@
 // Menjalankan perintah cek lokal dengan shell asli dan file rilis asli.
 // Pakai: node test/local-commands.mjs <origin> <powershell|pwsh|cmd|linux|macos>
 import { spawnSync } from "node:child_process";
+import { closeSync, mkdtempSync, openSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { buildCommand } from "../public/commands.js";
 import { parseTarget } from "../public/target.js";
 
@@ -47,8 +50,12 @@ for (const [name, url, extra, expected] of cases) {
   const command = buildCommand(shell, { target: parseTarget(url), origin, signature: "", key: "", ...extra });
   const [program, args] = RUN[runner];
   // PowerShell yang membaca dari stdin butuh baris kosong untuk menutup blok.
-  const { stdout, stderr } = spawnSync(program, args, { input: `${command}\n`, encoding: "utf8" });
-  const output = `${stdout}\n${stderr}`;
+  // Output ke file, bukan pipe: daemon yang dijalankan gpg menahan pipe tetap terbuka.
+  const log = join(mkdtempSync(join(tmpdir(), "gh-verify-test-")), "output.txt");
+  const fd = openSync(log, "w");
+  const { error } = spawnSync(program, args, { input: `${command}\n`, stdio: ["pipe", fd, fd], timeout: 120_000 });
+  closeSync(fd);
+  const output = `${readFileSync(log, "utf8")}\n${error ?? ""}`;
   const ok = typeof expected === "string" ? output.includes(expected) : expected.test(output.replace(/^.*>/gm, ""));
   console.log(`${ok ? "ok  " : "GAGAL"} ${runner}: ${name}`);
   if (!ok) {

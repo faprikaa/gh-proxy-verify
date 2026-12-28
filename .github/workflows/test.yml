@@ -28,6 +28,7 @@ jobs:
           - { os: macos-latest, shells: macos }
           - { os: windows-latest, shells: powershell pwsh cmd }
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     defaults:
       run:
         shell: bash
@@ -45,10 +46,11 @@ jobs:
           case "$RUNNER_OS" in
             Linux) curl -fsSL "$base/minisign-2.0.1-linux.tar.gz" | tar xz; name='*x86_64/minisign' ;;
             macOS) brew install minisign; exit ;;
-            Windows) curl -fsSLO "$base/minisign-2.0.1-win64.zip"; 7z x -y ./*.zip >/dev/null; name='*minisign.exe' ;;
+            Windows) curl -fsSLO "$base/minisign-2.0.1-win64.zip"; 7z x -y ./*.zip >/dev/null; name='*x86_64*/minisign.exe' ;;
           esac
           dir=$(dirname "$(find "$PWD" -path "$name" -type f | head -1)")
           if [ "$RUNNER_OS" = Windows ]; then dir=$(cygpath -w "$dir"); fi
+          "$dir/minisign" -v
           echo "$dir" >> "$GITHUB_PATH"
       - name: Cek perintah
         run: |

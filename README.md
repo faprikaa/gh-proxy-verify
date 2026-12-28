@@ -33,6 +33,10 @@ Yang didukung: file release, raw, blob, archive, gist raw, serta `git clone` dan
 
 ## Verifikasi
 
+Untuk file release, checksum dicari dan dicek **otomatis** begitu link ditempel. Sumbernya SHA-256 yang dicatat GitHub, atau file seperti `SHA256SUMS` di release yang sama. Rilis lama kadang tidak punya keduanya.
+
+Checksum otomatis membuktikan file tidak berubah dari yang ada di GitHub. Untuk memastikan siapa pembuatnya, pakai signature:
+
 | Jenis | Isi kolom signature | Public key |
 |---|---|---|
 | Checksum | SHA-256, SHA-384, SHA-512, atau isi file `SHA256SUMS` | Tidak perlu |
@@ -62,6 +66,8 @@ curl https://WORKER_KAMU/api/verify \
   -H 'content-type: application/json' \
   -d '{"url":"https://github.com/...","signature":"...","key":"..."}'
 ```
+
+`GET /api/checksum?url=...` mengembalikan checksum yang ditemukan otomatis.
 
 Hasil pemeriksaan ada di field `valid`. Kalau pemeriksaan tidak bisa dilakukan, status HTTP-nya 4xx atau 5xx dan penjelasannya ada di `error`.
 

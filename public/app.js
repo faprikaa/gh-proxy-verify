@@ -13,6 +13,9 @@ const shells = [...document.querySelectorAll("input[name=shell]")];
 let target = null;
 let request = null;
 let checksumRequest = null;
+let lookup = null;
+// "github" atau "file" kalau isi kolom signature berasal dari pencarian otomatis.
+let autoSource = null;
 
 function update() {
   // Hasil lama tidak berlaku lagi begitu salah satu input berubah.
@@ -47,6 +50,46 @@ function update() {
   check.disabled = !isFile || kind === "none";
   $("local").hidden = !isFile;
   updateCommand(kind);
+}
+
+function setSignature(value, source) {
+  if (signature.value !== value) signature.value = value;
+  autoSource = source;
+  $("signature-hint").textContent =
+    { github: "SHA-256 diambil otomatis dari halaman release GitHub.", file: "File checksum ditemukan otomatis di release yang sama." }[
+      source
+    ] ?? "";
+}
+
+/** Cari checksum release, lalu langsung verifikasi. Isian dari pengguna tidak pernah ditimpa. */
+function findChecksum() {
+  lookup?.abort();
+  lookup = null;
+  if (target?.kind !== "file" || signature.value.trim()) return;
+  if (!/\/releases\/(latest\/)?download\//.test(target.url)) {
+    $("signature-hint").textContent = "GitHub tidak mencatat checksum untuk jenis link ini.";
+    return;
+  }
+  const current = (lookup = new AbortController());
+  $("signature-hint").textContent = "Mencari checksum…";
+  setTimeout(async () => {
+    if (current.signal.aborted) return;
+    let body;
+    try {
+      const response = await fetch(`/api/checksum?url=${encodeURIComponent(target.url)}`, { signal: current.signal });
+      body = await response.json();
+    } catch {
+      body = { error: "Checksum gagal dicari." };
+    }
+    if (current.signal.aborted) return;
+    if (!body.checksum) {
+      $("signature-hint").textContent = body.error ?? "Release ini tidak menyediakan checksum. Isi sendiri kalau punya.";
+      return;
+    }
+    setSignature(body.checksum, body.source);
+    update();
+    $("verify").requestSubmit();
+  }, 400);
 }
 
 function updateCommand(kind) {
@@ -189,7 +232,11 @@ function showMessage(title, text, state = "error", rows = []) {
 
 function showResult(body) {
   const success = {
-    checksum: "Isi file cocok dengan checksum yang kamu masukkan.",
+    checksum:
+      {
+        github: "Isi file sama dengan yang tercatat di GitHub. Ini belum membuktikan siapa pembuatnya.",
+        file: "Isi file cocok dengan file checksum di release ini. Ini belum membuktikan siapa pembuatnya.",
+      }[autoSource] ?? "Isi file cocok dengan checksum yang kamu masukkan.",
     pgp: "File ditandatangani oleh key ini. Cocokkan fingerprint-nya dengan sumber resmi.",
     minisign: "File ditandatangani oleh key ini. Cocokkan public key-nya dengan sumber resmi.",
   }[body.method];
@@ -210,7 +257,17 @@ function showResult(body) {
   );
 }
 
-for (const field of [link, signature, key]) field.addEventListener("input", update);
+link.addEventListener("input", () => {
+  if (autoSource) setSignature("", null);
+  update();
+  findChecksum();
+});
+signature.addEventListener("input", () => {
+  lookup?.abort();
+  setSignature(signature.value, null);
+  update();
+});
+key.addEventListener("input", update);
 $("verify").addEventListener("submit", runCheck);
 $("copy-link").addEventListener("click", (event) => copy(event.currentTarget, $("proxied").value));
 copyCommand.addEventListener("click", () => copy(copyCommand, $("command").textContent));

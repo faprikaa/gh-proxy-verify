@@ -132,6 +132,35 @@ describe("checksum", () => {
   });
 });
 
+describe("checksum otomatis", () => {
+  const PAGE = "https://github.com/a/b/releases/expanded_assets/v1";
+  const asset = (name: string, hash?: string) =>
+    `<a href="/a/b/releases/download/v1/${name}" rel="nofollow">${name}</a>${hash ? `<span>sha256:${hash}</span>` : ""}`;
+  const find = async (url: string) =>
+    (await get(`api/checksum?url=${encodeURIComponent(url)}`)).json<{ checksum: string | null; source?: string }>();
+  const html = (...parts: string[]) => (routes[PAGE] = () => new Response(parts.join("\n")));
+
+  it("mengambil hash milik file yang diminta", async () => {
+    html(asset("app.zip.sig", "1".repeat(64)), asset("app.zip", "2".repeat(64)), asset("lain.zip", "3".repeat(64)));
+    expect(await find(FILE)).toEqual({ checksum: "2".repeat(64), source: "github" });
+  });
+
+  it("tidak meminjam hash file lain, dan memakai file checksum kalau ada", async () => {
+    html(asset("app.zip"), asset("lain.zip", "3".repeat(64)));
+    expect(await find(FILE)).toEqual({ checksum: null });
+    html(asset("app.zip"), asset("SHA256SUMS.asc"), asset("SHA256SUMS"));
+    expect(await find(FILE)).toEqual({ checksum: "https://github.com/a/b/releases/download/v1/SHA256SUMS", source: "file" });
+  });
+
+  it("mengikuti link latest dan melewati link yang bukan release", async () => {
+    html(asset("app.zip", "2".repeat(64)));
+    const latest = "https://github.com/a/b/releases/latest/download/app.zip";
+    routes[latest] = redirect(FILE);
+    expect((await find(latest)).checksum).toBe("2".repeat(64));
+    expect(await find("https://github.com/a/b/raw/main/x.sh")).toEqual({ checksum: null });
+  });
+});
+
 describe("minisign", () => {
   async function sign(algorithm: "ED" | "Ed", keyId = "12345678") {
     const pair = (await crypto.subtle.generateKey("Ed25519", true, ["sign", "verify"])) as CryptoKeyPair;
