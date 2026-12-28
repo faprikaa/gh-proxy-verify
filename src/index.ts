@@ -1,5 +1,6 @@
 import { fetchGitHub, HttpError, resolveTarget, type Env } from "./github";
 import { proxy } from "./proxy";
+import { findChecksum } from "./release";
 import { verify } from "./verify";
 
 const PAGE_HEADERS = {
@@ -9,7 +10,7 @@ const PAGE_HEADERS = {
   "referrer-policy": "no-referrer",
 };
 
-const ASSETS = new Set(["/", "/app.js", "/prompt.js", "/target.js", "/style.css", "/icon.svg"]);
+const ASSETS = new Set(["/", "/app.js", "/checksum.js", "/commands.js", "/target.js", "/style.css", "/icon.svg"]);
 const MAX_BODY = 256 * 1024;
 
 export default {
@@ -21,6 +22,10 @@ export default {
       if (url.pathname === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n");
       if (url.pathname === "/favicon.ico") return new Response(null, { status: 404 });
       if (url.pathname === "/api/verify") return await verifyEndpoint(request, env);
+      if (url.pathname === "/api/checksum") {
+        const target = resolveTarget(url.searchParams.get("url") ?? "", env);
+        return Response.json(await findChecksum(target), { headers: { "cache-control": "no-store" } });
+      }
       if (isApi) throw new HttpError(404, "Endpoint tidak ada.");
       return await proxy(request, resolveTarget(url.pathname.slice(1) + url.search, env));
     } catch (error) {

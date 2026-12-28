@@ -29,13 +29,14 @@
         </div>
       </section>
 
-      <form id="verify" aria-labelledby="verify-title">
+      <form id="verify" class="block" aria-labelledby="verify-title">
         <h2 id="verify-title">Verifikasi file</h2>
-        <p class="hint">Opsional. Isi teksnya langsung atau link GitHub ke filenya.</p>
+        <p class="hint">Checksum file release dicari dan dicek otomatis. Untuk memastikan pembuatnya, isi signature-nya.</p>
 
         <label for="signature">Signature atau checksum</label>
-        <textarea id="signature" class="mono" rows="4" autocomplete="off" spellcheck="false"
-          placeholder="SHA-256, isi file .asc, atau isi file .minisig"></textarea>
+        <textarea id="signature" class="mono" rows="4" autocomplete="off" spellcheck="false" aria-describedby="signature-hint"
+          placeholder="SHA-256, isi file .asc, isi file .minisig, atau link GitHub ke filenya"></textarea>
+        <p id="signature-hint" class="hint" aria-live="polite"></p>
 
         <div id="key-field" hidden>
           <label for="key">Public key pembuat</label>
@@ -43,22 +44,30 @@
           <p id="key-hint" class="hint">Ambil dari situs resmi pembuatnya. Untuk PGP bisa juga https://github.com/username.gpg</p>
         </div>
 
-        <div class="row actions">
+        <div class="actions">
           <button id="check" class="primary" type="submit" disabled>Verifikasi di server</button>
-          <button id="copy-prompt" type="button" disabled>Salin prompt cek lokal</button>
         </div>
         <div id="result" role="status" hidden></div>
       </form>
 
-      <details id="preview" hidden>
-        <summary>Lihat isi prompt</summary>
-        <pre id="prompt" tabindex="0"></pre>
-      </details>
+      <section id="local" class="block" aria-labelledby="local-title" hidden>
+        <h2 id="local-title">Cek di laptop sendiri</h2>
+        <p class="hint">Salin perintahnya, lalu tempel di terminal. File diunduh ke folder sementara dan tidak dijalankan.</p>
 
-      <p class="note">
-        Prompt cek lokal bisa ditempel ke AI agent di laptop, atau jalankan perintah di dalamnya sendiri.
-        Pakai ini kalau kamu tidak mau sekadar percaya pada server proxy.
-      </p>
+        <fieldset>
+          <legend>Terminal</legend>
+          <label><input type="radio" name="shell" value="powershell" />PowerShell</label>
+          <label><input type="radio" name="shell" value="cmd" />CMD</label>
+          <label><input type="radio" name="shell" value="linux" />Linux</label>
+          <label><input type="radio" name="shell" value="macos" />macOS</label>
+        </fieldset>
+
+        <pre id="command" tabindex="0" aria-label="Perintah cek lokal"></pre>
+        <p id="command-hint" class="hint" aria-live="polite"></p>
+        <div class="actions">
+          <button id="copy-command" type="button">Salin perintah</button>
+        </div>
+      </section>
     </main>
     <script type="module" src="/app.js"></script>
   </body>

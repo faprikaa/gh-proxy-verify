@@ -33,6 +33,10 @@ Yang didukung: file release, raw, blob, archive, gist raw, serta `git clone` dan
 
 ## Verifikasi
 
+Untuk file release, checksum dicari dan dicek **otomatis** begitu link ditempel. Sumbernya SHA-256 yang dicatat GitHub, atau file seperti `SHA256SUMS` di release yang sama. Rilis lama kadang tidak punya keduanya.
+
+Checksum otomatis membuktikan file tidak berubah dari yang ada di GitHub. Untuk memastikan siapa pembuatnya, pakai signature:
+
 | Jenis | Isi kolom signature | Public key |
 |---|---|---|
 | Checksum | SHA-256, SHA-384, SHA-512, atau isi file `SHA256SUMS` | Tidak perlu |
@@ -43,9 +47,11 @@ Signature dan public key bisa ditempel sebagai teks atau diisi link GitHub. Untu
 
 SSH signature, Sigstore/cosign, dan PGP clearsigned belum didukung.
 
-### Cek ulang di laptop
+### Cek di laptop sendiri
 
-Tombol **Salin prompt cek lokal** membuat prompt untuk AI agent di laptop. Isinya link, signature, public key, hasil server, dan perintah untuk Linux, macOS, dan Windows. Perintahnya juga bisa dijalankan sendiri. Untuk PGP dibutuhkan `gpg`, untuk minisign dibutuhkan `minisign`.
+Halaman web juga menyiapkan perintah untuk **PowerShell, CMD, Linux, dan macOS**. Pilih terminalnya, salin, lalu tempel. Perintah itu mengunduh file ke folder sementara dan memeriksanya tanpa menjalankan file tersebut.
+
+Checksum tidak butuh program tambahan. PGP butuh `gpg`, dan minisign butuh `minisign`.
 
 ### Yang perlu dipahami
 
@@ -60,6 +66,8 @@ curl https://WORKER_KAMU/api/verify \
   -H 'content-type: application/json' \
   -d '{"url":"https://github.com/...","signature":"...","key":"..."}'
 ```
+
+`GET /api/checksum?url=...` mengembalikan checksum yang ditemukan otomatis.
 
 Hasil pemeriksaan ada di field `valid`. Kalau pemeriksaan tidak bisa dilakukan, status HTTP-nya 4xx atau 5xx dan penjelasannya ada di `error`.
 
