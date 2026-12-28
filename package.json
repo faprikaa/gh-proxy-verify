@@ -1,0 +1,42 @@
+{
+  "name": "gh-proxy-verify",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "GitHub proxy di Cloudflare Workers dengan verifikasi checksum, PGP, dan minisign.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.5.1",
+    "openpgp": "^6.3.3"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/faprikaa/gh-proxy-verify.git"
+  },
+  "cloudflare": {
+    "bindings": {
+      "ALLOWED_OWNERS": {
+        "description": "Batasi proxy ke owner GitHub tertentu, pisahkan dengan koma. Kosongkan untuk semua repo publik."
+      },
+      "MAX_VERIFY_MB": {
+        "description": "Ukuran file terbesar (MB) yang diverifikasi di server."
+      }
+    }
+  }
+}

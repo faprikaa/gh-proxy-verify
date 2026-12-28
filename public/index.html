@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>GitHub Proxy + Verify</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>GitHub Proxy</h1>
+      <p class="lead">Tempel link GitHub, unduh lewat server ini, lalu pastikan filenya asli.</p>
+
+      <section aria-label="Link">
+        <label for="link">Link GitHub</label>
+        <input id="link" type="url" inputmode="url" autocomplete="off" spellcheck="false" autofocus
+          placeholder="https://github.com/owner/repo/releases/download/v1.0/app.zip" aria-describedby="link-hint" />
+        <p id="link-hint" class="hint" aria-live="polite"></p>
+
+        <div id="output" hidden>
+          <label for="proxied" id="proxied-label">Link proxy</label>
+          <div class="row">
+            <input id="proxied" class="mono" readonly />
+            <button id="copy-link" type="button">Salin</button>
+            <a id="download" class="button primary" rel="noreferrer">Unduh</a>
+          </div>
+        </div>
+      </section>
+
+      <form id="verify" aria-labelledby="verify-title">
+        <h2 id="verify-title">Verifikasi file</h2>
+        <p class="hint">Opsional. Isi teksnya langsung atau link GitHub ke filenya.</p>
+
+        <label for="signature">Signature atau checksum</label>
+        <textarea id="signature" class="mono" rows="4" autocomplete="off" spellcheck="false"
+          placeholder="SHA-256, isi file .asc, atau isi file .minisig"></textarea>
+
+        <div id="key-field" hidden>
+          <label for="key">Public key pembuat</label>
+          <textarea id="key" class="mono" rows="3" autocomplete="off" spellcheck="false" aria-describedby="key-hint"></textarea>
+          <p id="key-hint" class="hint">Ambil dari situs resmi pembuatnya. Untuk PGP bisa juga https://github.com/username.gpg</p>
+        </div>
+
+        <div class="row actions">
+          <button id="check" class="primary" type="submit" disabled>Verifikasi di server</button>
+          <button id="copy-prompt" type="button" disabled>Salin prompt cek lokal</button>
+        </div>
+        <div id="result" role="status" hidden></div>
+      </form>
+
+      <details id="preview" hidden>
+        <summary>Lihat isi prompt</summary>
+        <pre id="prompt" tabindex="0"></pre>
+      </details>
+
+      <p class="note">
+        Prompt cek lokal bisa ditempel ke AI agent di laptop, atau jalankan perintah di dalamnya sendiri.
+        Pakai ini kalau kamu tidak mau sekadar percaya pada server proxy.
+      </p>
+    </main>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
