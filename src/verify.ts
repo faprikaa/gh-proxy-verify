@@ -1,6 +1,6 @@
 import { fetchGitHub, HttpError, type Target } from "./github";
 import { digestStream, toHex, type Digest, type HashJob } from "./digest";
-import { parseChecksum } from "./checksum";
+import { ChecksumError, parseChecksum } from "../public/checksum.js";
 import { isMinisign, parseMinisign, unwrapBase64, verifyMinisign } from "./minisign";
 import { isPgp, parsePgpSignatures, pgpHashJob, readPgpKeys, verifyPgp } from "./pgp";
 
@@ -70,7 +70,7 @@ export async function verify({ target, signature, key, maxBytes }: Input): Promi
     };
   }
 
-  const expected = parseChecksum(text, target.filename);
+  const expected = readChecksum(text, target.filename);
   const digest = await read([{ algorithm: expected.algorithm }]);
   const actual = toHex(digest.hashes[1]);
   const valid = actual === expected.hash;
@@ -82,6 +82,15 @@ export async function verify({ target, signature, key, maxBytes }: Input): Promi
     expectedHash: expected.hash,
     ...(valid ? {} : { reason: `Hash file berbeda. Hasil hitungan server: ${actual}` }),
   };
+}
+
+function readChecksum(text: string, filename: string) {
+  try {
+    return parseChecksum(text, filename);
+  } catch (error) {
+    if (error instanceof ChecksumError) throw new HttpError(422, error.message);
+    throw error;
+  }
 }
 
 function requireKey(key: Uint8Array, kind: string) {

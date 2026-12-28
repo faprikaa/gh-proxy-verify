@@ -103,7 +103,7 @@ describe("proxy", () => {
 
   it("menyajikan halaman utama dengan CSP", async () => {
     const response = await get("");
-    expect(await response.text()).toContain("Salin prompt cek lokal");
+    expect(await response.text()).toContain("Salin perintah");
     expect(response.headers.get("content-security-policy")).toContain("default-src 'none'");
   });
 });

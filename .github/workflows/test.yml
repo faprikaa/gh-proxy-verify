@@ -17,3 +17,45 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+
+  # Jalankan perintah cek lokal dengan terminal asli di tiap sistem operasi.
+  local-commands:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, shells: linux }
+          - { os: macos-latest, shells: macos }
+          - { os: windows-latest, shells: powershell pwsh cmd }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Pasang minisign
+        run: |
+          base=https://github.com/jedisct1/minisign/releases/download/2.0.1
+          mkdir "$RUNNER_TEMP/minisign" && cd "$RUNNER_TEMP/minisign"
+          case "$RUNNER_OS" in
+            Linux) curl -fsSL "$base/minisign-2.0.1-linux.tar.gz" | tar xz; name='*x86_64/minisign' ;;
+            macOS) brew install minisign; exit ;;
+            Windows) curl -fsSLO "$base/minisign-2.0.1-win64.zip"; 7z x -y ./*.zip >/dev/null; name='*minisign.exe' ;;
+          esac
+          dir=$(dirname "$(find "$PWD" -path "$name" -type f | head -1)")
+          if [ "$RUNNER_OS" = Windows ]; then dir=$(cygpath -w "$dir"); fi
+          echo "$dir" >> "$GITHUB_PATH"
+      - name: Cek perintah
+        run: |
+          npx wrangler dev --ip 127.0.0.1 --port 8787 > wrangler.log 2>&1 &
+          for i in $(seq 60); do curl -sf http://127.0.0.1:8787/ >/dev/null && break; sleep 1; done
+          status=0
+          for shell in ${{ matrix.shells }}; do
+            node test/local-commands.mjs http://127.0.0.1:8787 "$shell" || status=1
+          done
+          exit $status

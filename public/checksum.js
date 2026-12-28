@@ -1,10 +1,16 @@
-import type { HashName } from "./digest";
-import { HttpError } from "./github";
+// Dipakai bersama oleh Worker dan halaman web.
 
-const BY_LENGTH: Record<number, HashName> = { 64: "SHA-256", 96: "SHA-384", 128: "SHA-512" };
+/** @type {Record<number, "SHA-256" | "SHA-384" | "SHA-512">} */
+const BY_LENGTH = { 64: "SHA-256", 96: "SHA-384", 128: "SHA-512" };
 
-/** Terima hash polos, "sha256:<hash>", atau isi file checksum (format GNU dan BSD). */
-export function parseChecksum(text: string, filename: string): { algorithm: HashName; hash: string } {
+export class ChecksumError extends Error {}
+
+/**
+ * Terima hash polos, "sha256:<hash>", atau isi file checksum (format GNU dan BSD).
+ * @param {string} text
+ * @param {string} filename
+ */
+export function parseChecksum(text, filename) {
   const lines = text
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -24,15 +30,15 @@ export function parseChecksum(text: string, filename: string): { algorithm: Hash
     entries++;
     if (entry.name.split(/[\\/]/).pop() === filename) return withAlgorithm(entry.hash);
   }
-  if (entries) throw new HttpError(422, `Tidak ada baris untuk "${filename}" di file checksum itu.`);
-  throw new HttpError(
-    422,
+  if (entries) throw new ChecksumError(`Tidak ada baris untuk "${filename}" di file checksum itu.`);
+  throw new ChecksumError(
     "Format signature tidak dikenali. Yang didukung: SHA-256/384/512, PGP detached (.asc/.sig), dan minisign.",
   );
 }
 
-function withAlgorithm(hash: string) {
+/** @param {string} hash */
+function withAlgorithm(hash) {
   const algorithm = BY_LENGTH[hash.length];
-  if (!algorithm) throw new HttpError(422, "Panjang hash tidak cocok dengan SHA-256, SHA-384, atau SHA-512.");
+  if (!algorithm) throw new ChecksumError("Panjang hash tidak cocok dengan SHA-256, SHA-384, atau SHA-512.");
   return { algorithm, hash: hash.toLowerCase() };
 }

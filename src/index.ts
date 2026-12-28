@@ -9,7 +9,7 @@ const PAGE_HEADERS = {
   "referrer-policy": "no-referrer",
 };
 
-const ASSETS = new Set(["/", "/app.js", "/prompt.js", "/target.js", "/style.css", "/icon.svg"]);
+const ASSETS = new Set(["/", "/app.js", "/checksum.js", "/commands.js", "/target.js", "/style.css", "/icon.svg"]);
 const MAX_BODY = 256 * 1024;
 
 export default {

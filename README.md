@@ -43,9 +43,11 @@ Signature dan public key bisa ditempel sebagai teks atau diisi link GitHub. Untu
 
 SSH signature, Sigstore/cosign, dan PGP clearsigned belum didukung.
 
-### Cek ulang di laptop
+### Cek di laptop sendiri
 
-Tombol **Salin prompt cek lokal** membuat prompt untuk AI agent di laptop. Isinya link, signature, public key, hasil server, dan perintah untuk Linux, macOS, dan Windows. Perintahnya juga bisa dijalankan sendiri. Untuk PGP dibutuhkan `gpg`, untuk minisign dibutuhkan `minisign`.
+Halaman web juga menyiapkan perintah untuk **PowerShell, CMD, Linux, dan macOS**. Pilih terminalnya, salin, lalu tempel. Perintah itu mengunduh file ke folder sementara dan memeriksanya tanpa menjalankan file tersebut.
+
+Checksum tidak butuh program tambahan. PGP butuh `gpg`, dan minisign butuh `minisign`.
 
 ### Yang perlu dipahami
 

@@ -1,4 +1,5 @@
-import { buildPrompt, signatureKind } from "./prompt.js";
+import { parseChecksum } from "./checksum.js";
+import { asLink, buildCommand, signatureKind } from "./commands.js";
 import { parseTarget } from "./target.js";
 
 const $ = (id) => document.getElementById(id);
@@ -6,17 +7,17 @@ const link = $("link");
 const signature = $("signature");
 const key = $("key");
 const check = $("check");
-const copyPrompt = $("copy-prompt");
+const copyCommand = $("copy-command");
+const shells = [...document.querySelectorAll("input[name=shell]")];
 
 let target = null;
-let result = null;
 let request = null;
+let checksumRequest = null;
 
 function update() {
   // Hasil lama tidak berlaku lagi begitu salah satu input berubah.
   request?.abort();
   request = null;
-  result = null;
   $("result").hidden = true;
   check.textContent = "Verifikasi di server";
 
@@ -42,24 +43,79 @@ function update() {
     $("download").href = proxied;
   }
   const kind = signatureKind(signature.value);
-  $("key-field").hidden = kind === "none" || kind === "hash" || kind === "sums";
+  $("key-field").hidden = kind !== "pgp" && kind !== "minisign";
   check.disabled = !isFile || kind === "none";
-  copyPrompt.disabled = !isFile;
-  renderPrompt();
+  $("local").hidden = !isFile;
+  updateCommand(kind);
 }
 
-function renderPrompt() {
-  const ready = target?.kind === "file";
-  $("preview").hidden = !ready;
-  $("prompt").textContent = ready
-    ? buildPrompt({
-        target,
-        origin: location.origin,
-        signature: signature.value,
-        key: $("key-field").hidden ? "" : key.value,
-        result,
-      })
-    : "";
+function updateCommand(kind) {
+  checksumRequest?.abort();
+  checksumRequest = null;
+  if (target?.kind !== "file") return;
+
+  const needsKey = kind === "pgp" || kind === "minisign";
+  if (needsKey && !key.value.trim()) return showCommand("", "Isi public key dulu.");
+  if (kind !== "checksum") {
+    const tool = { pgp: "gpg", minisign: "minisign" }[kind];
+    const good = { pgp: "Good signature", minisign: "Signature and comment signature verified" }[kind];
+    return showCommand(
+      command(),
+      tool
+        ? `Butuh program ${tool} di laptop. Hasil yang benar: "${good}". Cocokkan juga key-nya dengan sumber resmi.`
+        : "Perintah ini hanya menampilkan SHA-256. Isi signature atau checksum supaya ada pembandingnya.",
+    );
+  }
+
+  const sumsLink = asLink(signature.value);
+  if (!sumsLink) return showChecksum(signature.value);
+  // Ambil file checksum di sini, supaya perintahnya cukup membandingkan satu hash.
+  const current = (checksumRequest = new AbortController());
+  showCommand("", "Mengambil file checksum…");
+  setTimeout(async () => {
+    if (current.signal.aborted) return;
+    try {
+      const response = await fetch(`/${sumsLink}`, { signal: current.signal });
+      const text = await response.text();
+      if (current.signal.aborted) return;
+      if (response.ok) showChecksum(text);
+      else showCommand("", text.trim());
+    } catch {
+      if (!current.signal.aborted) showCommand("", "File checksum gagal diambil. Coba lagi.");
+    }
+  }, 400);
+}
+
+function showChecksum(text) {
+  try {
+    const checksum = parseChecksum(text, target.filename);
+    showCommand(command(checksum), 'Hasil yang benar: "COCOK".');
+  } catch (error) {
+    showCommand("", error.message);
+  }
+}
+
+function command(checksum) {
+  return buildCommand(shells.find((shell) => shell.checked).value, {
+    target,
+    origin: location.origin,
+    signature: signature.value,
+    key: key.value,
+    checksum,
+  });
+}
+
+function showCommand(text, hint) {
+  $("command").textContent = text;
+  $("command").hidden = !text;
+  $("command-hint").textContent = hint;
+  copyCommand.disabled = !text;
+}
+
+function currentShell() {
+  const platform = navigator.userAgentData?.platform ?? navigator.userAgent;
+  if (/win/i.test(platform)) return "powershell";
+  return /mac/i.test(platform) ? "macos" : "linux";
 }
 
 async function copy(button, text) {
@@ -98,8 +154,6 @@ async function runCheck(event) {
     }));
     if (current.signal.aborted) return;
     if (response.ok) {
-      result = body;
-      renderPrompt();
       showResult(body);
     } else {
       showMessage("Belum bisa diperiksa", body.error);
@@ -159,6 +213,8 @@ function showResult(body) {
 for (const field of [link, signature, key]) field.addEventListener("input", update);
 $("verify").addEventListener("submit", runCheck);
 $("copy-link").addEventListener("click", (event) => copy(event.currentTarget, $("proxied").value));
-copyPrompt.addEventListener("click", () => copy(copyPrompt, $("prompt").textContent));
+copyCommand.addEventListener("click", () => copy(copyCommand, $("command").textContent));
+for (const shell of shells) shell.addEventListener("change", () => updateCommand(signatureKind(signature.value)));
 $("proxied").addEventListener("focus", (event) => event.currentTarget.select());
+shells.find((shell) => shell.value === currentShell()).checked = true;
 update();
